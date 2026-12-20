@@ -1,0 +1,41 @@
+# 70-network items in phoenix's own side menus (see 60-dsomod.menu).
+
+# System > Network Off/On: the same switch as the dsomod menu's Network screen
+item
+menu = system
+type = choose
+text = Network
+units = Off,On
+values = 0,1
+state = /etc/dsomod/network.conf ENABLED
+default = 1
+nofile = 0
+exec = /usr/bin/dsomod native network {}
+
+# System > Web Server Off/On: only the web page and SCPI over the network; WiFi
+# and SSH stay. The same switch as in the dsomod menu's Network screen
+item
+menu = system
+type = choose
+text = Web Server
+units = Off,On
+values = 0,1
+state = /etc/dsomod/network.conf WEB
+default = 1
+nofile = 0
+exec = /usr/bin/dsomod native web-server {}
+
+# System > Net Info: state, address and web page
+item
+menu = system
+type = button
+text = Net Info
+exec = /usr/bin/dsomod native net-info
+
+# System > Time Sync: set the clock from the network now (it also happens by
+# itself after a connection, unless NTP=0); a second message gives the result
+item
+menu = system
+type = button
+text = Time Sync
+exec = /usr/bin/dsomod native time-sync

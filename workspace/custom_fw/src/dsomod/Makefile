@@ -1,0 +1,148 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+# dsomod: static ARMv5TE (armel soft-float) binary for the DSO2x1x
+# Normally invoked via ../../Makefile inside the dsomod-env container.
+CROSS_COMPILE ?= arm-linux-gnueabi-
+CC      := $(CROSS_COMPILE)gcc
+STRIP   := $(CROSS_COMPILE)strip
+VERSION ?= dev
+CFLAGS  ?= -Os -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -march=armv5te -mtune=arm926ej-s -mfloat-abi=soft
+CFLAGS  += -DDSOMOD_VERSION=\"$(VERSION)\"
+LDFLAGS ?= -static
+OUT     ?= build
+
+SRCS := main.c conf.c fb.c input.c oc.c hw.c ui.c kflash.c colors.c web.c passwd.c scpi.c native.c watchdog.c wave.c gencal.c cal.c calcheck.c ntp.c usbkeys.c usbport.c la.c kvis.c la_decode.c la_ui.c ovl.c logger.c bode.c dsp.c harm.c arb.c features.c curve.c seg.c ext.c plugin.c theme.c netacl.c
+SRCS += rfs.c
+SRCS += views.c
+SRCS += bootkey.c hang.c
+SRCS += splash.c uitheme.c brand.c
+# the spectrum analyzer (docs/SPECTRUM_ARCHITECTURE.md; engine tests: make test-spectrum)
+SPEC_SRCS := spec.c spec_job.c spec_ui.c spec_io.c spec_tg.c spec_scpi.c sfft.c spec_dsp.c spec_meas.c spec_emi.c spec_vsa.c
+SRCS += $(SPEC_SRCS)
+SRCS += la_lanes.c
+# the LCR meter and the voltmeter (docs/METER.md; make test-meter)
+SRCS += mcalc.c meter.c meter_ui.c
+# instruments (docs/TRIGGER.md)
+SRCS += instr.c trig.c jitter.c
+SRCS += smooth.c
+# cal resp's arithmetic (docs/CALIBRATION.md)
+SRCS += resp.c
+SRCS += plugsig.c tweetnacl.c
+SRCS += report.c
+SRCS += pkgguard.c
+SRCS += mqtt.c
+SRCS += bench.c
+SRCS += clock.c rtc.c
+# the terminal (docs/TERMINAL.md)
+SRCS += vt.c kbmap.c pty.c term_ui.c term_web.c fetch.c top.c
+OBJS := $(SRCS:%.c=$(OUT)/%.o)
+
+all: $(OUT)/dsomod $(OUT)/nograb.so
+$(SPEC_SRCS:%.c=$(OUT)/%.o) $(OUT)/bench.o: spec.h sfft.h spec_dsp.h spec_meas.h spec_emi.h spec_vsa.h spec_shm.h
+
+# rewritten only when VERSION changes (it is compiled in as DSOMOD_VERSION)
+$(OUT)/version.stamp: FORCE | $(OUT)
+	@[ "$$(cat $@ 2>/dev/null)" = "$(VERSION)" ] || echo "$(VERSION)" > $@
+
+$(OUT)/%.o: %.c dsomod.h ui.h overlay.h font8x16.h theme.h dfonts.h $(OUT)/version.stamp | $(OUT)
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OUT)/mcalc.o $(OUT)/meter.o $(OUT)/meter_ui.o: mcalc.h meter.h mfonts.h spec_shm.h
+$(OUT)/la_lanes.o: lanes.h
+$(OUT)/la.o: la_kingst.h kvis.h
+$(OUT)/kvis.o: kvis.h
+$(OUT)/vt.o $(OUT)/kbmap.o $(OUT)/pty.o $(OUT)/term_ui.o $(OUT)/term_web.o $(OUT)/ui.o $(OUT)/web.o: vt.h kbmap.h term.h
+$(OUT)/term_ui.o: dtermfont.h
+
+# TweetNaCl (public domain, docs/licenses/TweetNaCl.txt): unmodified; its own warnings off
+$(OUT)/tweetnacl.o: CFLAGS += -O2 -w
+$(OUT)/plugsig.o $(OUT)/plugin.o: plugsig.h tweetnacl.h
+
+# the web page, as the C string WEB_HTML
+# (the line @SCPI_LIST@ becomes scpi_cmds.txt: the SCPI tab's Tab completion;
+# @TERM_FONT@ web_font.css: the Terminal tab's font)
+$(OUT)/web_html.h: web_index.html scpi_cmds.txt web_font.css | $(OUT)
+	{ echo 'static const char WEB_HTML[] ='; \
+	  sed -e '/^@SCPI_LIST@$$/{r scpi_cmds.txt' -e 'd;}' -e '/^@TERM_FONT@$$/{r web_font.css' -e 'd;}' $< | \
+	  sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/^/"/' -e 's/$$/\\n"/'; echo ';'; } > $@
+
+$(OUT)/web.o: web.c web_tls.h $(OUT)/web_html.h dsomod.h $(OUT)/version.stamp | $(OUT)
+	$(CC) $(CFLAGS) -I$(OUT) -c $< -o $@
+
+# HTTPS for dsomod web (web_tls.c): BearSSL (MIT; ../bearssl, docs/licenses/BearSSL.txt),
+# as a static library, so only the parts in use are linked in
+# (../bearssl from src/dsomod; the container's path for builds elsewhere, such as mkagent's)
+BEARSSL ?= $(firstword $(wildcard ../bearssl /work/custom_fw/src/bearssl) ../bearssl)
+OBJS += $(OUT)/web_tls.o
+BR_SRCS := $(sort $(wildcard $(BEARSSL)/src/*.c $(BEARSSL)/src/*/*.c))
+BR_OBJS := $(BR_SRCS:$(BEARSSL)/src/%.c=$(OUT)/bearssl/%.o)
+$(OUT)/bearssl/%.o: $(BEARSSL)/src/%.c
+	@mkdir -p $(@D)
+	$(CC) -Os -W -Wall -march=armv5te -mtune=arm926ej-s -mfloat-abi=soft -I$(BEARSSL)/inc -I$(BEARSSL)/src -c $< -o $@
+$(OUT)/libbearssl.a: $(BR_OBJS)
+	rm -f $@
+	$(CROSS_COMPILE)ar rcs $@ $^
+$(OUT)/web_tls.o: web_tls.c web_tls.h dsomod.h | $(OUT)
+	$(CC) $(CFLAGS) -I$(BEARSSL)/inc -c $< -o $@
+# the MQTT client (mqtt.c): TLS with BearSSL as well
+$(OUT)/mqtt.o: mqtt.c meas.h web_tls.h dsomod.h $(OUT)/version.stamp | $(OUT)
+	$(CC) $(CFLAGS) -I$(BEARSSL)/inc -c $< -o $@
+$(OUT)/logger.o: meas.h
+
+$(OUT)/dsomod: $(OBJS) $(OUT)/libbearssl.a
+	$(CC) $(LDFLAGS) $(OBJS) $(OUT)/libbearssl.a -lm -o $@
+	$(STRIP) $@
+
+# LD_PRELOAD shim for phoenix (dynamic, glibc 2.23 on the scope): no stack
+# protector / fortify, so it only needs old symbols (syscall, dl_iterate_phdr
+# @GLIBC_2.4) from libc. -marm: phook.c patches a jump into ARM code.
+SHIM_SRCS := nograb.c phook.c pscpi.c menuext.c povl.c ptheme.c pwave.c ptext.c pdraw.c pui.c pnet.c
+SHIM_SRCS += pspec.c
+$(OUT)/nograb.so: spec_shm.h
+SHIM_SRCS += pla.c
+SHIM_SRCS += povlui.c
+SHIM_SRCS += ptrig.c
+SHIM_SRCS += pkey.c
+# a list to choose from for menu items with 3 values or more
+SHIM_SRCS += plist.c
+SHIM_SRCS += pmeas.c
+$(OUT)/nograb.so: mexact.h tlevel.h
+# no drawing and no measurements under a screen that covers them
+SHIM_SRCS += pcover.c
+# frames at even intervals, and time left for the menus
+SHIM_SRCS += ppace.c
+$(OUT)/nograb.so: pcover.h
+# Auto: the slowest of two signals for the trigger
+SHIM_SRCS += pauto.c
+# the channels' smoothing
+SHIM_SRCS += psmooth.c
+# the trace still at the trigger, between the samples
+SHIM_SRCS += palign.c
+$(OUT)/nograb.so: palign.h
+# the FPGA's chip select without sysfs detours (docs/PERFORMANCE.md)
+SHIM_SRCS += pgpio.c
+# only the changed places of the screen are painted
+SHIM_SRCS += pdirt.c
+# pictures filled in one go
+SHIM_SRCS += pfast.c
+$(OUT)/nograb.so: smooth.h menuxml.h
+$(OUT)/nograb.so: $(SHIM_SRCS) overlay.h font8x16.h theme.h dfonts.h tfield.h mexact.h pdraw.h lanes.h | $(OUT)
+	$(CC) -O2 -Wall -Wextra -march=armv5te -marm -mfloat-abi=soft -fPIC -shared \
+	  -fno-stack-protector -U_FORTIFY_SOURCE -nostartfiles -o $@ $(SHIM_SRCS)
+	$(STRIP) $@
+	@! $(CROSS_COMPILE)objdump -T $@ | grep -E 'GLIBC_2\.(2[4-9]|[3-9][0-9])' || \
+	  { echo "nograb.so needs a glibc newer than the scope's 2.23" >&2; rm -f $@; exit 1; }
+
+# the libanolis functions nograb.so looks up by name, for "dsomod report"
+# (report.c): every "anolis_..." / "util_..." string in the shim's sources
+$(OUT)/shim_exports.h: $(SHIM_SRCS) | $(OUT)
+	grep -oh '"\(get_\)\?anolis_[a-z0-9_]*"\|"util_[a-z0-9_]*"' $(SHIM_SRCS) | sort -u | sed 's/$$/,/' > $@
+$(OUT)/report.o: report.c $(OUT)/shim_exports.h dsomod.h $(OUT)/version.stamp | $(OUT)
+	$(CC) $(CFLAGS) -I$(OUT) -c $< -o $@
+
+$(OUT):
+	mkdir -p $@
+
+clean:
+	rm -rf $(OUT)
+
+FORCE:
+.PHONY: all clean FORCE

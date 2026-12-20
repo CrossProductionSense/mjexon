@@ -1,0 +1,92 @@
+# dsomod network settings. Copy to the root of a FAT32 USB stick as
+# dsomod_wifi.txt and plug the stick into the scope's front USB port.
+# The scope stores the settings (password only as a WPA hash), deletes the
+# password from the stick and renames the file to dsomod_wifi.txt.applied
+# (or .failed with the reason in the first line).
+# Then unplug the stick and plug in the WiFi dongle (TP-Link TL-WN722N v1 /
+# Atheros AR9271, or a Ralink RT5370 one) or a USB-ethernet adapter.
+#
+# Values: KEY=VALUE, one per line. Use "quotes" if the SSID/password starts
+# or ends with spaces. No comments on the SSID/PASSWORD lines.
+SSID=MyNetwork
+PASSWORD=my-wifi-password
+#COUNTRY=TR
+# dhcp (default) or a static address, e.g. 192.168.1.50/24
+IP=dhcp
+#GATEWAY=192.168.1.1
+#DNS=1.1.1.1
+# Login for the web page AND for SSH: user "admin". Until it has a password of
+# its own, the web page asks for one before anything else and SSH takes no
+# password for admin. WEB_PASSWORD below sets it here (6 to 63 printable ASCII
+# characters, not "admin"; removed from the stick like PASSWORD).
+# SSH: ssh admin@<scope address>. Root logs in only with a key: put your
+# public key(s) into a file named "authorized_keys" next to this file.
+# SSH_PASSWORD=0 turns password logins off (keys only).
+SSH=1
+#SSH_PASSWORD=0
+# Web page (live screen, front panel, display colors): http://<scope address>/
+WEB=1
+#WEB_PASSWORD=
+#WEB_PORT=80
+# The web page's Terminal tab is a root shell, as SSH is. It is there when SSH
+# with a password is (SSH=1, no SSH_PASSWORD=0). 0: never, 1: always.
+#WEB_TERMINAL=0
+# HTTPS: the same page over an encrypted connection, https://<scope address>/
+# (needs WEB=1). The scope makes its own certificate, so browsers warn: compare
+# the SHA-256 they show with the one in the dsomod menu > Network. To use your
+# own, put https.crt and https.key (PEM or DER) next to this file; take the key
+# off the stick afterwards. HTTPS_REDIRECT=1 sends browsers from http:// there.
+#HTTPS=1
+#HTTPS_PORT=443
+#HTTPS_REDIRECT=1
+# SCPI over the network (needs WEB=1): raw TCP socket, as on LAN instruments
+# (VISA "TCPIP::<scope address>::5025::SOCKET"). Without a password (Utility >
+# SCPI Lock, off by default) anyone on your network can control the scope
+# with it. 0 turns it off.
+#SCPI_PORT=5025
+# Who may use the web page, SCPI and SSH: IPv4 addresses and a.b.c.d/N blocks,
+# separated by spaces, e.g. "192.168.1.0/24 10.0.0.5". Without it (or empty)
+# every address may. Connections from other addresses are closed at once.
+# This is a check in the scope's own services, not a firewall (the network
+# kernel has none): a typo that leaves no valid entry allows nobody.
+#NET_ALLOW=192.168.1.0/24
+# A real packet filter in front of these services, with NET_ALLOW's list:
+# needs the firewall kernel (dso3kb_dsomod_kernel_fw.upk). Everything that is
+# not SSH, the web page, SCPI, HTTPS, DHCP, mDNS or ping is dropped.
+#FIREWALL=1
+# The clock is set from the network (NTP) soon after the connection is up and
+# then every 6 hours; NTP=0 turns that off. The server: NTP_SERVER, else the one
+# your router names, else time.cloudflare.com. The scope's clock holds local
+# time, so give your time zone, here, in Utility > System > Zone East/West or on
+# the web page: an offset (+03:00, -05:00) or a POSIX TZ string with summer time, e.g.
+# Central Europe CET-1CEST,M3.5.0,M10.5.0/3, UK GMT0BST,M3.5.0/1,M10.5.0,
+# US Eastern EST5EDT,M3.2.0,M11.1.0. Names like Europe/Berlin do not work.
+# Without TIMEZONE the clock is set to UTC.
+#NTP=0
+#NTP_SERVER=time.example.com
+#TIMEZONE=+03:00
+# mDNS: the scope answers to <HOSTNAME>.local (http://phoenix.local/) and
+# announces its web page, SSH and SCPI to the network. 0 turns it off.
+#MDNS=1
+# Network over the back USB port (cable to a PC), next to USBTMC. ecm: Linux,
+# macOS; rndis: Windows (Linux too). The scope is USB_NET_IP, the PC gets an
+# address from it (.100-.110, no internet route). Needs a restart of the
+# scope. It turns the USB serial console off: both do not fit on the port
+# (dsomod menu > Tools > Back USB port switches back). Without a USB_NET line
+# the setting stays as it is. Not tested with a PC yet: if the back port
+# misbehaves, set USB_NET=0.
+#USB_NET=ecm
+#USB_NET_IP=192.168.7.1
+# MODE=ap: the scope creates its own WiFi (SSID/PASSWORD above, 8+ chars),
+# address 192.168.4.1, clients get 192.168.4.100-150.
+#MODE=ap
+#AP_CHANNEL=6
+#AP_IP=192.168.4.1
+# Kernel drivers loaded at start, separated by commas or spaces. Without this
+# line the scope loads: ath9k_htc rt2800usb rtl8xxxu mt7601u asix ax88179_178a
+# r8152 cdc_ether (rtl8xxxu and mt7601u are not tested with real dongles yet)
+# A list here replaces that one; DRIVERS=none loads none. The firewall kernel
+# (dso3kb_dsomod_kernel_fw.upk) also has r8188eu, for RTL8188EU(S) dongles
+# (TL-WN722N v2/v3, TL-WN725N v2/v3): it is loaded only when named here, e.g.
+# DRIVERS=r8188eu,ath9k_htc,rt2800usb,rtl8xxxu,mt7601u,asix,ax88179_178a,r8152,cdc_ether
+#DRIVERS=ath9k_htc,rt2800usb

@@ -1,0 +1,35 @@
+# dsomod theme: Ocean Blue
+# petrol blue, plain blue-grey panels, a dotted graticule: minimal
+# Keys and how they are used: docs/THEME_SPECIFICATION.md in the dsomod repository.
+
+name = Ocean Blue
+bg         = 0C2E38
+bg2        = 09252E
+screen     = 082029
+panel      = 213E49
+panel_hi   = 2F5461
+field      = DDF0F4
+field_text = 0C2E38
+text       = DDF0F4
+text_dim   = 8DADB6
+grid       = 2B4E59
+axis       = 426D7A
+ch1        = FFD166
+ch2        = 65F5CE
+math       = F898CE
+run        = 7EF2C0
+stop       = FF7A85
+accent     = 5CC9E0
+grid_style = dotted
+wave       = soft
+glow       = 30
+palette    = mono
+decay      = 24
+logo       = dsomod
+engine     = dsomod
+line_width = 1.6
+ui         = cards
+radius     = 6
+panels     = flat
+icons      = mono
+card_tint  = 0

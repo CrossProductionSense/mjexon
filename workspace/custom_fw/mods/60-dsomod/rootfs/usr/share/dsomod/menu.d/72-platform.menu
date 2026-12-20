@@ -1,0 +1,51 @@
+# Platform items in phoenix's own menus (scpi.c ...): docs/SECURITY.md.
+# In Utility > System, after 71-system.menu's items.
+
+# System > SCPI Lock: who may use SCPI over the network (port 5025).
+# Off: anyone; Web Login: the web page's password; Own: a new random one,
+# shown on the screen for 60 s and stored only as a hash.
+item
+menu = system
+type = choose
+text = SCPI Lock
+units = Off,Web Login,Own
+values = off,web,own
+state = /etc/dsomod/scpi_auth.conf MODE
+default = off
+exec = /usr/bin/dsomod scpi-password menu {}
+
+# System > Unsigned: whether plugins that are not signed with a trusted
+# key may be installed and run (docs/PLUGINS.md#signatures). Only while the
+# experimental feature PLUGINS is on.
+item
+menu = system
+type = choose
+text = Unsigned
+units = Refused,Allowed
+values = 0,1
+state = /etc/dsomod/plugins.conf UNSIGNED
+default = 0
+exec = /usr/bin/dsomod plugin unsigned {}
+feature = PLUGINS
+
+# System > Hook Report: how many of dsomod's hooks in phoenix are on, and the
+# first that stayed stock (phoenix or libanolis not as expected). The whole
+# report: dsomod menu > Tools > Boot report, or "dsomod report"
+# (docs/PHOENIX_HOOKS.md#check-list-and-boot-report).
+item
+menu = system
+type = button
+text = Hook Report
+exec = /usr/bin/dsomod report short
+
+# System > Renderer: who draws traces, text and cards, dsomod's engine or
+# phoenix (docs/UI_ARCHITECTURE.md). Theme: as the theme says. Changes at once.
+item
+menu = system
+type = choose
+text = Renderer
+units = Theme,dsomod,Stock
+values = theme,dsomod,stock
+state = /etc/dsomod/theme.conf ENGINE
+default = theme
+exec = /usr/bin/dsomod theme engine {}

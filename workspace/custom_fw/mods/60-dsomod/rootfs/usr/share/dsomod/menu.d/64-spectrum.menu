@@ -1,0 +1,238 @@
+# The spectrum analyzer's side menu (Utility > Apps > Spectrum, opened by
+# 60-dsomod.menu) and its one item in the Math menus (nograb.so menuext.c;
+# format: docs/NATIVE_UI_INTEGRATION.md; the analyzer:
+# docs/SPECTRUM_ARCHITECTURE.md). All of them only while the feature SPECTRUM
+# is on, which it is unless it was turned off. The commands only write
+# /tmp/dsomod-spec.state or queue an action for the job and poke it: they
+# return at once and never use SCPI. While the spectrum is shown, the knobs
+# set span, centre and level (the job takes them); phoenix's menus stay
+# phoenix's.
+
+# Math > Spectrum, in both Math menus (Operator + - x / and FFT): every screen of
+# the analyzer in one item; from Off it starts on CH1 (SCREEN stands for MODE,
+# APP and VIEW)
+item
+menu = math_menu.xml
+type = choose
+text = Spectrum
+units = Off,Spectrum,Waterfall,Density,Time,Peaks,Markers,Track Gen,EMI,VSA
+values = off,spectrum,waterfall,density,time,peaks,markers,tg,emi,vsa
+state = /tmp/dsomod-spec.state SCREEN
+default = off
+exec = /usr/bin/dsomod spectrum set SCREEN {}
+feature = SPECTRUM
+
+item
+menu = math_fft_menu.xml
+type = choose
+text = Spectrum
+units = Off,Spectrum,Waterfall,Density,Time,Peaks,Markers,Track Gen,EMI,VSA
+values = off,spectrum,waterfall,density,time,peaks,markers,tg,emi,vsa
+state = /tmp/dsomod-spec.state SCREEN
+default = off
+exec = /usr/bin/dsomod spectrum set SCREEN {}
+feature = SPECTRUM
+
+# Spectrum > Screen: the same; Input: the channel, or both at once
+item
+menu = spectrum
+type = choose
+text = Screen
+units = Off,Spectrum,Waterfall,Density,Time,Peaks,Markers,Track Gen,EMI,VSA
+values = off,spectrum,waterfall,density,time,peaks,markers,tg,emi,vsa
+state = /tmp/dsomod-spec.state SCREEN
+default = off
+exec = /usr/bin/dsomod spectrum set SCREEN {}
+feature = SPECTRUM
+
+item
+menu = spectrum
+type = choose
+text = Input
+units = Off,CH1,CH2,Both
+values = 0,1,2,3
+state = /tmp/dsomod-spec.state MODE
+default = 0
+exec = /usr/bin/dsomod spectrum set MODE {}
+feature = SPECTRUM
+
+# Range: how far up the analyzer goes. Bandwidth: to the model's bandwidth,
+# where levels are right. 500 MHz: to half of 1 GSa/s, with one input (the
+# job switches the other channel off meanwhile; with Both it is 250 MHz);
+# above the bandwidth the input is weaker, so levels read low (the picture
+# says EXTENDED).
+item
+menu = spectrum
+type = choose
+text = Range
+units = Bandwidth,500 MHz
+values = 0,1
+state = /tmp/dsomod-spec.state EXT
+default = 0
+exec = /usr/bin/dsomod spectrum set EXT {}
+feature = SPECTRUM
+
+# RBW: Auto follows the span; the job takes the nearest one the record allows
+# (the header shows the one in use)
+item
+menu = spectrum
+type = choose
+text = RBW
+units = Auto,100 Hz,1 kHz,10 kHz,100 kHz,1 MHz
+values = 0,100,1000,10000,100000,1000000
+state = /tmp/dsomod-spec.state RBW
+default = 0
+exec = /usr/bin/dsomod spectrum set RBW {}
+feature = SPECTRUM
+
+item
+menu = spectrum
+type = choose
+text = Window
+units = Rect,Hann,Hamming,Blackman,BH4,Flat Top,Kaiser,Gauss,Bartlett,Nuttall,Tukey
+values = 0,1,2,3,4,5,6,7,8,9,10
+state = /tmp/dsomod-spec.state WIN
+default = 4
+exec = /usr/bin/dsomod spectrum set WIN {}
+feature = SPECTRUM
+
+item
+menu = spectrum
+type = choose
+text = Average
+units = 1,4,8,16,64,256
+values = 1,4,8,16,64,256
+state = /tmp/dsomod-spec.state AVG
+default = 8
+exec = /usr/bin/dsomod spectrum set AVG {}
+feature = SPECTRUM
+
+# Measure: one measurement at a time, its table under the graph
+item
+menu = spectrum
+type = choose
+text = Measure
+units = Off,Ch Power,OBW,xdB BW,ACPR,Harmonics,Noise,IMD,Phase Noise,Spurs
+values = 0,1,2,3,4,5,6,7,8,9
+state = /tmp/dsomod-spec.state MEAS
+default = 0
+exec = /usr/bin/dsomod spectrum set MEAS {}
+feature = SPECTRUM
+
+item
+menu = spectrum
+type = button
+text = Peak
+exec = /usr/bin/dsomod spectrum do peak
+feature = SPECTRUM
+
+item
+menu = spectrum
+type = button
+text = Next Peak
+exec = /usr/bin/dsomod spectrum do next
+feature = SPECTRUM
+
+item
+menu = spectrum
+type = choose
+text = Unit
+units = dBm,dBV,dBmV,dBuV,dBFS,Vrms,W
+values = 0,1,2,3,4,5,6
+state = /tmp/dsomod-spec.state UNIT
+default = 0
+exec = /usr/bin/dsomod spectrum set UNIT {}
+feature = SPECTRUM
+
+item
+menu = spectrum
+type = choose
+text = Source
+units = Live,Record,File,Synthetic
+values = 0,1,2,3
+state = /tmp/dsomod-spec.state SRC
+default = 0
+exec = /usr/bin/dsomod spectrum set SRC {}
+feature = SPECTRUM
+
+# the density and waterfall colours, and how long a hit stays
+item
+menu = spectrum
+type = choose
+text = Palette
+units = Rainbow,Warm,Cool,Thermal,Viridis,Gray,Theme
+values = 0,1,2,3,4,5,6
+state = /tmp/dsomod-spec.state PALETTE
+default = 0
+exec = /usr/bin/dsomod spectrum set PALETTE {}
+feature = SPECTRUM
+
+item
+menu = spectrum
+type = choose
+text = Persist
+units = 100 ms,300 ms,1 s,3 s,10 s
+values = 100,300,1000,3000,10000
+state = /tmp/dsomod-spec.state DPERS
+default = 300
+exec = /usr/bin/dsomod spectrum set DPERS {}
+feature = SPECTRUM
+
+item
+menu = spectrum
+type = choose
+text = Persist Inf
+units = Off,On
+values = 0,1
+state = /tmp/dsomod-spec.state DINF
+default = 0
+exec = /usr/bin/dsomod spectrum set DINF {}
+feature = SPECTRUM
+
+item
+menu = spectrum
+type = button
+text = Auto Scale
+exec = /usr/bin/dsomod spectrum do dens-auto
+feature = SPECTRUM
+
+# the tracking generator (Screen > Track Gen; CH1 = the generator, CH2 = behind the
+# circuit): sweep, take the sweep as 0 dB, stop (phoenix's settings come back)
+item
+menu = spectrum
+type = button
+text = TG Sweep
+needs = generator
+exec = /usr/bin/dsomod spectrum do tg-start
+feature = SPECTRUM
+
+item
+menu = spectrum
+type = button
+text = TG Thru
+needs = generator
+exec = /usr/bin/dsomod spectrum do tg-norm
+feature = SPECTRUM
+
+item
+menu = spectrum
+type = button
+text = TG Stop
+needs = generator
+exec = /usr/bin/dsomod spectrum do tg-stop
+feature = SPECTRUM
+
+# to the USB stick: the trace (CSV + JSON), the record (SigMF)
+item
+menu = spectrum
+type = button
+text = Save CSV
+exec = /usr/bin/dsomod spectrum do save
+feature = SPECTRUM
+
+item
+menu = spectrum
+type = button
+text = Save SigMF
+exec = /usr/bin/dsomod spectrum do sigmf
+feature = SPECTRUM

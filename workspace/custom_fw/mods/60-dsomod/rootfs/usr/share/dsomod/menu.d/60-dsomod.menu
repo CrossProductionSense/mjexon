@@ -1,0 +1,421 @@
+# dsomod items in phoenix's own side menus (nograb.so menuext.c).
+# Format: docs/NATIVE_UI_INTEGRATION.md in the repository. Local additions go in
+# /etc/dsomod/menu.d/*.menu; NATIVE_MENU=0 in /etc/dsomod/dsomod.conf turns
+# all of them off.
+
+# dsomod's own side menus, on page 1 of Utility after Language and Sound
+# ("after = 2": phoenix's own second item): Apps (instruments) and System (the
+# scope itself: network, clock, health). Update stays on page 1, Pass/Fail and
+# System Info go to page 2. phoenix keeps running behind them; the last item of each is
+# phoenix's Return.
+item
+menu = utility_menu.xml
+type = menu
+text = Apps
+open = apps
+after = 2
+
+item
+menu = utility_menu.xml
+type = menu
+text = System
+open = system
+after = 2
+
+# Utility > System: the items with "menu = system" from all files. The first
+# opens the dsomod menu (overclock, tools, network setup); the network's are in
+# 70-network.menu, the others in 71-system.menu and 72-platform.menu.
+item
+menu = system
+type = button
+text = dsomod Menu
+exec = /usr/bin/dsomod native open-menu
+
+# Utility > Apps: the items with "menu = apps" from all files. Most are in other
+# menus too, with the same commands and state files, so both always show the
+# same setting. Spectrum opens its own menu (64-spectrum.menu).
+item
+menu = apps
+type = menu
+text = Spectrum
+open = spectrum
+feature = SPECTRUM
+
+item
+menu = apps
+type = button
+text = Logic Analyzer
+exec = /usr/bin/dsomod native open-la
+
+item
+menu = apps
+type = button
+text = LCR Meter
+needs = generator
+exec = /usr/bin/dsomod native meter lcr
+
+item
+menu = apps
+type = button
+text = Voltmeter
+exec = /usr/bin/dsomod native meter volt
+
+item
+menu = apps
+type = choose
+text = Bode Plot
+needs = generator
+units = Off,On
+values = 0,1
+state = /tmp/dsomod-bode.state SHOWN
+default = 0
+exec = /usr/bin/dsomod native bode {}
+
+item
+menu = apps
+type = choose
+text = Harmonics
+units = Off,CH1,CH2
+values = 0,1,2
+state = /tmp/dsomod-harm.state SOURCE
+default = 0
+exec = /usr/bin/dsomod native harmonics {}
+
+item
+menu = apps
+type = choose
+text = Curve Tracer
+needs = generator
+units = Off,On
+values = 0,1
+state = /tmp/dsomod-curve.state SHOWN
+default = 0
+exec = /usr/bin/dsomod native curve {}
+feature = CURVE
+
+item
+menu = apps
+type = choose
+text = Segments
+units = Off,10,50,100,500
+values = 0,10,50,100,500
+state = /tmp/dsomod-seg.state SHOWN
+default = 0
+exec = /usr/bin/dsomod native segments {}
+feature = SEGMENTS
+
+item
+menu = apps
+type = choose
+text = Logger
+units = Off,On
+values = 0,1
+state = /tmp/dsomod-logger.state RUNNING
+default = 0
+exec = /usr/bin/dsomod native logger {}
+
+item
+menu = apps
+type = choose
+text = Log Every
+units = 1 s,2 s,5 s,10 s,30 s,60 s
+values = 1,2,5,10,30,60
+state = /etc/dsomod/logger.conf EVERY
+default = 1
+exec = /usr/bin/dsomod native logger-every {}
+
+item
+menu = apps
+type = button
+text = Quick Save
+exec = /usr/bin/dsomod native quick-save
+
+# Display > Theme, Wave Look, Grid Style, Effects (page 2, after Persist):
+# dsomod's display themes (nograb.so ptheme.c; docs/THEME_SPECIFICATION.md).
+# A new theme restarts the scope app (about 10 s): phoenix reads its pictures
+# and widget colours when it starts. The other three change at once.
+item
+menu = utility_disp_menu.xml
+type = choose
+text = Theme
+units = Stock,Neon Lab,Ocean,Candy,Retro CRT,Amber,Amber/Green,Daylight,Spectrum,Lanes,Custom
+values = stock,neon-lab,ocean-blue,candy-scope,retro-crt,amber-classic,amber-phosphor,daylight,spectrum-hd,stacked-lanes,custom
+state = /etc/dsomod/theme.conf THEME
+default = stock
+exec = /usr/bin/dsomod theme set {} --menu
+
+item
+menu = utility_disp_menu.xml
+type = choose
+text = Wave Look
+units = Theme,Classic,Soft,Glow,Phosphor
+values = theme,classic,soft,glow,phosphor
+state = /etc/dsomod/theme.conf WAVE
+default = theme
+exec = /usr/bin/dsomod theme wave {}
+
+item
+menu = utility_disp_menu.xml
+type = choose
+text = Grid Style
+units = Theme,Stock,Solid,Dotted,Fine,Minimal,Axes,CRT,Lanes,Hidden
+values = theme,stock,solid,dotted,fine,minimal,axes,crt,lanes,hidden
+state = /etc/dsomod/theme.conf GRID
+default = theme
+exec = /usr/bin/dsomod theme grid {}
+
+# how much drawing time the trace effects may take: Fast draws fewer glow
+# rings (docs/GRAPHICS_BENCHMARKS.md)
+item
+menu = utility_disp_menu.xml
+type = choose
+text = Effects
+units = Balanced,Fast,Quality
+values = balanced,performance,quality
+state = /etc/dsomod/theme.conf PERF
+default = balanced
+exec = /usr/bin/dsomod theme perf {}
+
+# how often captures are made and drawn (docs/PERFORMANCE.md). Smooth: up to
+# 30 a second at even intervals; Economy: up to 15; Stock: phoenix's own
+# rhythm, three at once and then a pause.
+item
+menu = utility_disp_menu.xml
+type = choose
+text = Refresh
+units = Smooth,Economy,Stock
+values = smooth,economy,stock
+state = /etc/dsomod/theme.conf PACE
+default = smooth
+exec = /usr/bin/dsomod theme pace {}
+
+# Save/Recall > Quick Save: the whole waveform record to the USB stick, fast
+# (dsomod wave --usb; docs/QUICK_FETCH.md). Runs in the background; a message
+# says when the file is written.
+item
+menu = sr_menu.xml
+type = button
+text = Quick Save
+exec = /usr/bin/dsomod native quick-save
+
+# Save/Recall > Save WAV (experimental feature AUDIO, docs/EXPERIMENTAL.md):
+# the channels that are on as a 16-bit WAV file on the USB stick (CH1 left,
+# CH2 right, the record's sample rate). In the background, like Quick Save.
+item
+menu = sr_menu.xml
+type = button
+text = Save WAV
+exec = /usr/bin/dsomod native save-wav
+feature = AUDIO
+
+# Decode > Logic Analyzer: the FX2 USB logic analyzer on the front USB port
+# (dsomod la screen; docs/LOGIC_ANALYZER.md). phoenix stops while that screen
+# is open and starts again when it closes. One item in each decode type's menu
+# (phoenix has one menu file per type).
+item
+menu = trig_decode_uart_menu.xml
+type = button
+text = Logic Analyzer
+exec = /usr/bin/dsomod native open-la
+
+item
+menu = trig_decode_lin_menu.xml
+type = button
+text = Logic Analyzer
+exec = /usr/bin/dsomod native open-la
+
+item
+menu = trig_decode_can_menu.xml
+type = button
+text = Logic Analyzer
+exec = /usr/bin/dsomod native open-la
+
+item
+menu = trig_decode_spi_menu.xml
+type = button
+text = Logic Analyzer
+exec = /usr/bin/dsomod native open-la
+
+item
+menu = trig_decode_iic_menu.xml
+type = button
+text = Logic Analyzer
+exec = /usr/bin/dsomod native open-la
+
+# Measure > Logger: the measurements on the screen (Measure > Type), a CSV row
+# for each new frame, to /mnt/udisk/dsomod_log_NNN.csv (dsomod logger;
+# docs/LOGGER.md). The overlay shows the file and the rows while it runs.
+item
+menu = measure_all_menu.xml
+type = choose
+text = Logger
+units = Off,On
+values = 0,1
+state = /tmp/dsomod-logger.state RUNNING
+default = 0
+exec = /usr/bin/dsomod native logger {}
+
+# Measure > Log Every: seconds between the logger's rows
+item
+menu = measure_all_menu.xml
+type = choose
+text = Log Every
+units = 1 s,2 s,5 s,10 s,30 s,60 s
+values = 1,2,5,10,30,60
+state = /etc/dsomod/logger.conf EVERY
+default = 1
+exec = /usr/bin/dsomod native logger-every {}
+
+# experimental (docs/PLUGINS.md#measurements): the measurements of the plugins
+# that are on, from the record every 2 s, at the bottom left of the wave area
+item
+menu = measure_all_menu.xml
+type = choose
+text = Plugin Meas
+units = Off,On
+values = 0,1
+state = /tmp/dsomod-plugmeas.state SHOWN
+default = 0
+exec = /usr/bin/dsomod native plugin-meas {}
+feature = PLUGINS
+
+# Wave Gen > Bode Plot: sweep the generator and plot CH2/CH1 (gain, phase) in
+# the wave area (dsomod bode; docs/BODE.md). On starts a sweep; Off cancels
+# it (the settings are put back) or takes the plot away.
+item
+menu = dds_menu.xml
+type = choose
+text = Bode Plot
+needs = generator
+units = Off,On
+values = 0,1
+state = /tmp/dsomod-bode.state SHOWN
+default = 0
+exec = /usr/bin/dsomod native bode {}
+
+# Wave Gen > Arb Slot: which of the generator's ARB1-ARB4 the next three
+# items write (dsomod arb; docs/AWG.md). Only chooses; the message says what
+# the slot holds.
+item
+menu = dds_menu.xml
+type = choose
+text = Arb Slot
+needs = generator
+units = ARB1,ARB2,ARB3,ARB4
+values = 1,2,3,4
+state = /etc/dsomod/arb.conf SLOT
+default = 1
+exec = /usr/bin/dsomod native arb-slot {}
+
+# Wave Gen > Arb Shape: a built-in shape into the slot. It is written once the
+# item rests for 1.2 s, and Wave becomes that ARB. "-": the slot is left as it
+# is (or holds something that is not one of these shapes).
+item
+menu = dds_menu.xml
+type = choose
+text = Arb Shape
+needs = generator
+units = -,Sinc,Gauss,Lorentz,Exp Fall,Half Rect,Full Rect,Trapezoid,Stairs,Damped,Cardiac,AM,Sine+H3
+values = -,sinc,gauss,lorentz,expfall,halfrect,fullrect,trapezoid,stairs,damped,cardiac,am,sineh3
+state = /etc/dsomod/arb.conf SHAPE
+default = -
+exec = /usr/bin/dsomod native arb-shape {}
+
+# Wave Gen > CH1 to Arb: one period of CH1's record into the slot; the
+# generator's frequency, amplitude and offset are set to match
+item
+menu = dds_menu.xml
+type = button
+text = CH1 to Arb
+needs = generator
+exec = /usr/bin/dsomod native arb-capture
+
+# Wave Gen > USB to Arb: /mnt/udisk/arbN.csv (N = the slot) into the slot,
+# one value per line
+item
+menu = dds_menu.xml
+type = button
+text = USB to Arb
+needs = generator
+exec = /usr/bin/dsomod native arb-usb
+
+# Wave Gen > Bode Range: the sweep's frequencies (10 points per decade)
+item
+menu = dds_menu.xml
+type = choose
+text = Bode Range
+needs = generator
+units = 100-100k,10-10k,1k-1M,10-1M
+values = 0,1,2,3
+state = /etc/dsomod/bode.conf RANGE
+default = 0
+exec = /usr/bin/dsomod native bode-range {}
+
+# experimental (docs/EXPERIMENTAL.md#curve-tracer): the current against the
+# voltage of a part between the generator (CH1) and a resistor to ground (CH2)
+item
+menu = dds_menu.xml
+type = choose
+text = Curve Tracer
+needs = generator
+units = Off,On
+values = 0,1
+state = /tmp/dsomod-curve.state SHOWN
+default = 0
+exec = /usr/bin/dsomod native curve {}
+feature = CURVE
+
+# Curve R: the resistor from the part to ground. 100 ohm first: without
+# /etc/dsomod/curve.conf the item shows its first choice (the knob cycles)
+item
+menu = dds_menu.xml
+type = choose
+text = Curve R
+needs = generator
+units = 100 ohm,1 kohm,10 kohm,10 ohm
+values = 100,1000,10000,10
+state = /etc/dsomod/curve.conf R
+default = 100
+exec = /usr/bin/dsomod native curve-r {}
+feature = CURVE
+
+# Math > Harmonics (Operator + - x /): THD, THD+N and the harmonics 2-10 of CH1 or
+# CH2, live at the top left of the wave area (dsomod harmonics;
+# docs/HARMONICS.md). In both Math menus, so it can be turned off from either.
+item
+menu = math_menu.xml
+type = choose
+text = Harmonics
+units = Off,CH1,CH2
+values = 0,1,2
+state = /tmp/dsomod-harm.state SOURCE
+default = 0
+exec = /usr/bin/dsomod native harmonics {}
+
+# Math > Harmonics (Operator FFT): THD, THD+N and the harmonics 2-10 of CH1 or
+# CH2, live at the top left of the wave area (dsomod harmonics;
+# docs/HARMONICS.md). In both Math menus, so it can be turned off from either.
+item
+menu = math_fft_menu.xml
+type = choose
+text = Harmonics
+units = Off,CH1,CH2
+values = 0,1,2
+state = /tmp/dsomod-harm.state SOURCE
+default = 0
+exec = /usr/bin/dsomod native harmonics {}
+
+# experimental (docs/EXPERIMENTAL.md#segmented-memory): one record per
+# trigger, N of them, with their times (Single again and again; dead time
+# between them). A press while it captures stops it. The web page's
+# Analyzer shows them.
+item
+menu = acquire_menu.xml
+type = choose
+text = Segments
+units = Off,10,50,100,500
+values = 0,10,50,100,500
+state = /tmp/dsomod-seg.state SHOWN
+default = 0
+exec = /usr/bin/dsomod native segments {}
+feature = SEGMENTS
